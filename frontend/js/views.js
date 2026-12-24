@@ -7,7 +7,10 @@ const SPORT_META = {
   strength: { label: "Posilovna", short: "SÍLA", cls: "sport-strength", color: "#F59E0B" },
   hiking: { label: "Turistika", short: "TÚRA", cls: "sport-hiking", color: "#A3E635" },
   walking: { label: "Chůze", short: "CHŮZ", cls: "sport-walking", color: "#94A3B8" },
-  skiing: { label: "Lyže", short: "LYŽE", cls: "sport-skiing", color: "#7DD3FC" },
+  skiing: { label: "Lyže / Běžky", short: "LYŽE", cls: "sport-skiing", color: "#7DD3FC" },
+  paddling: { label: "Kajak / Voda", short: "VODA", cls: "sport-paddling", color: "#0EA5E9" },
+  climbing: { label: "Lezení", short: "LEZ", cls: "sport-climbing", color: "#FB923C" },
+  yoga: { label: "Jóga", short: "JÓGA", cls: "sport-yoga", color: "#2DD4BF" },
   other: { label: "Ostatní", short: "AKT", cls: "sport-other", color: "#94A3B8" },
 };
 
@@ -379,14 +382,10 @@ export function renderActivities(state) {
   const totSec = filtered.reduce((s, a) => s + (a.durationSec || 0), 0);
   const totElev = filtered.reduce((s, a) => s + (a.elevationGainM || 0), 0);
 
-  const sportTabs = [
-    ["all", "Vše"],
-    ["running", "Běh"],
-    ["cycling", "Cyklistika"],
-    ["strength", "Posilovna"],
-    ["hiking", "Turistika"],
-    ["swimming", "Plavání"],
-  ];
+  const presentSports = [...new Set(all.map((a) => a.sport).filter(Boolean))];
+  const preferredOrder = ["running", "cycling", "skiing", "paddling", "strength", "climbing", "yoga", "hiking", "walking", "swimming", "other"];
+  const orderedSports = preferredOrder.filter((s) => presentSports.includes(s));
+  const sportTabs = [["all", "Vše"], ...orderedSports.map((s) => [s, sportInfo(s).label])];
 
   return `
     <div class="page-header">
