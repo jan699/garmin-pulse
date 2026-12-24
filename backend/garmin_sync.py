@@ -56,6 +56,20 @@ def _get_client() -> Any:
     return client
 
 
+def _dump_tokens(client: Any) -> None:
+    """Persist OAuth tokens for both garminconnect >= 0.3.x (client.client.dump) and 0.2.x (client.garth.dump)."""
+    TOKEN_DIR.mkdir(parents=True, exist_ok=True)
+    native = getattr(client, "client", None)
+    if native is not None and hasattr(native, "dump"):
+        native.dump(str(TOKEN_DIR))
+        return
+    garth = getattr(client, "garth", None)
+    if garth is not None and hasattr(garth, "dump"):
+        garth.dump(str(TOKEN_DIR))
+        return
+    raise RuntimeError("Nepodařilo se uložit Garmin tokeny (neznámá verze knihovny garminconnect).")
+
+
 def login_garmin(email: str, password: str, mfa_code: str | None = None) -> dict[str, Any]:
     if not HAS_GARMINCONNECT:
         return {
@@ -70,7 +84,7 @@ def login_garmin(email: str, password: str, mfa_code: str | None = None) -> dict
         if mfa_code and "client" in _PENDING_MFA and "client_state" in _PENDING_MFA:
             client = _PENDING_MFA["client"]
             client.resume_login(_PENDING_MFA["client_state"], mfa_code.strip())
-            client.garth.dump(str(TOKEN_DIR))
+            _dump_tokens(client)
             _PENDING_MFA.clear()
             profile = _safe_profile(client)
             return {"ok": True, "mfaRequired": False, "profile": profile}
@@ -87,7 +101,7 @@ def login_garmin(email: str, password: str, mfa_code: str | None = None) -> dict
                 "message": "Garmin vyžaduje dvoufázové ověření (2FA). Zadej kód z e-mailu nebo SMS.",
             }
 
-        client.garth.dump(str(TOKEN_DIR))
+        _dump_tokens(client)
         profile = _safe_profile(client)
         return {"ok": True, "mfaRequired": False, "profile": profile}
 
