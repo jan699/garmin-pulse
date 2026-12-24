@@ -1,0 +1,13 @@
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+
+# Local personal data & Garmin OAuth tokens
+backend/data/
+
+# OS / Editor
+.DS_Store
+.vscode/
+.idea/
