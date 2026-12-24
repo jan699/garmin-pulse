@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="cs">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Garmin Pulse – Osobní přehled aktivit a zdraví</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 28 28'%3E%3Cpolygon points='14,3 25,23 3,23' fill='%2300A7E1'/%3E%3Cpolygon points='14,10 19.5,20 8.5,20' fill='%230B0F14'/%3E%3C/svg%3E" />
+  <meta name="description" content="Osobní webová aplikace ve stylu Garmin Connect pro přehled aktivit, Body Battery, spánku, stresu, HRV a tréninkových trendů." />
+  <link rel="stylesheet" href="/css/styles.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Left Navigation Rail -->
+    <aside class="sidebar" aria-label="Hlavní navigace">
+      <div class="brand">
+        <div class="brand-mark" aria-hidden="true">
+          <svg viewBox="0 0 28 28" width="26" height="26" fill="none">
+            <polygon points="14,3 25,23 3,23" fill="#00A7E1" />
+            <polygon points="14,10 19.5,20 8.5,20" fill="#0B0F14" />
+          </svg>
+        </div>
+        <div class="brand-text">
+          <span class="brand-name">Garmin Pulse</span>
+          <span class="brand-sub">Osobní telemetrie</span>
+        </div>
+      </div>
+
+      <nav class="nav-list">
+        <button id="nav-myday" class="nav-item active" data-view="myday">
+          <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M4.93 4.93l1.41 1.41m11.32 11.32 1.41 1.41M2 12h2m16 0h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>
+          <span>Můj den</span>
+        </button>
+        <button id="nav-activities" class="nav-item" data-view="activities">
+          <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 12h-4l-3 9L9 3l-3 9H2"/></svg>
+          <span>Aktivity</span>
+        </button>
+        <button id="nav-trends" class="nav-item" data-view="trends">
+          <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v18h18"/><path d="m19 9-5 5-4-4-3 3"/></svg>
+          <span>Trendy a statistiky</span>
+        </button>
+        <button id="nav-sync" class="nav-item" data-view="sync">
+          <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/><path d="M3 12a9 9 0 0 0 9 9 9.75 9.75 0 0 0 6.74-2.74L21 16"/><path d="M16 16h5v5"/></svg>
+          <span>Sync &amp; Import</span>
+        </button>
+      </nav>
+
+      <div class="sidebar-footer">
+        <div id="source-status-card" class="source-status">
+          <span class="status-dot demo" id="status-dot"></span>
+          <div class="source-status-text">
+            <div class="source-label" id="source-label">Demo data (90 dní)</div>
+            <div class="source-sub" id="source-sub">Připoj Garmin nebo nahraj ZIP</div>
+          </div>
+        </div>
+        <div class="athlete-row">
+          <div class="avatar" id="athlete-avatar">JN</div>
+          <div class="athlete-meta">
+            <div class="athlete-name" id="athlete-name">Jan Novák</div>
+            <div class="athlete-vo2" id="athlete-vo2">VO2 Max 54</div>
+          </div>
+        </div>
+      </div>
+    </aside>
+
+    <!-- Main Viewport -->
+    <main class="main-content">
+      <div id="view-root" class="view-container"></div>
+    </main>
+  </div>
+
+  <!-- Activity Detail Drawer / Modal -->
+  <div id="activity-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="modal-title">
+    <div class="modal-sheet">
+      <div class="modal-header">
+        <div>
+          <div class="modal-sport-row" id="modal-sport-row"></div>
+          <h2 id="modal-title" class="modal-title">Detail aktivity</h2>
+          <div id="modal-subtitle" class="modal-subtitle"></div>
+        </div>
+        <button id="modal-close" class="icon-btn" aria-label="Zavřít detail">
+          <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 6 6 18M6 6l12 12"/></svg>
+        </button>
+      </div>
+      <div id="modal-body" class="modal-body"></div>
+    </div>
+  </div>
+
+  <!-- Toast Notification -->
+  <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
+
+  <script type="module" src="/js/app.js"></script>
+</body>
+</html>
