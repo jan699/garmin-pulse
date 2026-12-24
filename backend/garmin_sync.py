@@ -10,7 +10,7 @@ from datetime import date, timedelta
 from pathlib import Path
 from typing import Any
 
-from garmin_importer import normalize_sport, _safe_float, _safe_int
+from garmin_importer import extract_raw_sport, normalize_sport, _safe_float, _safe_int
 
 TOKEN_DIR = Path(__file__).parent / "data" / "garmin_tokens"
 
@@ -251,6 +251,7 @@ def sync_recent_days(days: int = 14) -> dict[str, Any]:
                     "id": str(item.get("activityId")),
                     "name": item.get("activityName") or "Aktivita",
                     "sport": normalize_sport(item.get("activityType")),
+                    "rawSport": extract_raw_sport(item.get("activityType")),
                     "date": date_str,
                     "startTime": start_local.replace(" ", "T"),
                     "distanceKm": round(dist_m / 1000.0, 2),
