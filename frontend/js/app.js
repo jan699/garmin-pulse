@@ -257,9 +257,12 @@ function bindSyncEvents() {
     }
   });
 
-  document.getElementById("btn-garmin-sync")?.addEventListener("click", async () => {
+  document.getElementById("btn-garmin-sync")?.addEventListener("click", async (e) => {
+    const btn = e.currentTarget;
     const days = Number(document.getElementById("sync-days")?.value || 14);
-    showToast(`Synchronizuji posledních ${days} dní z Garmin Connect…`);
+    btn.disabled = true;
+    btn.textContent = `Synchronizuji posledních ${days} dní…`;
+    showToast(`Synchronizuji posledních ${days} dní z Garmin Connect (může trvat 10–30 s)…`);
     try {
       const res = await fetch("/api/garmin/sync", {
         method: "POST",
@@ -269,12 +272,17 @@ function bindSyncEvents() {
       const data = await res.json();
       if (!res.ok) {
         showToast(data.detail || "Synchronizace selhala.");
+        btn.disabled = false;
+        btn.textContent = "Synchronizovat nyní";
         return;
       }
-      showToast(`Synchronizováno ${data.stats.dailyCount} dnů a ${data.stats.activityCount} aktivit.`);
+      showToast(`Hotovo! Staženo ${data.stats.dailyCount} dnů a ${data.stats.activityCount} aktivit.`);
       await fetchBackendData();
+      setView("myday");
     } catch (err) {
       showToast(`Chyba synchronizace: ${err.message}`);
+      btn.disabled = false;
+      btn.textContent = "Synchronizovat nyní";
     }
   });
 
