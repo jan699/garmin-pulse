@@ -20,33 +20,60 @@ SPORT_MAP = {
     "treadmill_running": "running",
     "track_running": "running",
     "street_running": "running",
+    "virtual_run": "running",
     "cycling": "cycling",
     "road_biking": "cycling",
     "mountain_biking": "cycling",
     "gravel_cycling": "cycling",
     "indoor_cycling": "cycling",
     "virtual_ride": "cycling",
+    "cyclocross": "cycling",
+    "bmx": "cycling",
+    "e_bike_fitness": "cycling",
+    "e_bike_mountain": "cycling",
     "lap_swimming": "swimming",
     "open_water_swimming": "swimming",
     "swimming": "swimming",
     "strength_training": "strength",
     "fitness_equipment": "strength",
     "hiit": "strength",
+    "cardio": "strength",
     "hiking": "hiking",
     "walking": "walking",
     "mountaineering": "hiking",
     "cross_country_skiing_ws": "skiing",
+    "skate_skiing_ws": "skiing",
     "resort_skiing": "skiing",
+    "resort_skiing_snowboarding_ws": "skiing",
     "backcountry_skiing": "skiing",
-    "yoga": "other",
+    "backcountry_skiing_snowboarding_ws": "skiing",
+    "snowboarding": "skiing",
+    "kayaking": "paddling",
+    "kayaking_v2": "paddling",
+    "whitewater_rafting_kayaking": "paddling",
+    "stand_up_paddleboarding": "paddling",
+    "stand_up_paddleboarding_v2": "paddling",
+    "rowing": "paddling",
+    "rowing_v2": "paddling",
+    "indoor_rowing": "paddling",
+    "bouldering": "climbing",
+    "indoor_climbing": "climbing",
+    "rock_climbing": "climbing",
+    "yoga": "yoga",
+    "pilates": "yoga",
+    "breathwork": "yoga",
     "other": "other",
 }
 
 
-def normalize_sport(raw: Any) -> str:
+def extract_raw_sport(raw: Any) -> str:
     if isinstance(raw, dict):
         raw = raw.get("typeKey") or raw.get("sportTypeKey") or ""
-    key = str(raw or "").strip().lower().replace(" ", "_")
+    return str(raw or "").strip().lower().replace(" ", "_")
+
+
+def normalize_sport(raw: Any) -> str:
+    key = extract_raw_sport(raw)
     if key in SPORT_MAP:
         return SPORT_MAP[key]
     for prefix, mapped in (
@@ -60,6 +87,15 @@ def normalize_sport(raw: Any) -> str:
         ("strength", "strength"),
         ("gym", "strength"),
         ("ski", "skiing"),
+        ("snowboard", "skiing"),
+        ("kayak", "paddling"),
+        ("paddle", "paddling"),
+        ("row", "paddling"),
+        ("canoe", "paddling"),
+        ("boulder", "climbing"),
+        ("climb", "climbing"),
+        ("yoga", "yoga"),
+        ("pilates", "yoga"),
     ):
         if prefix in key:
             return mapped
