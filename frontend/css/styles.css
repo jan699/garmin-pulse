@@ -499,6 +499,9 @@ button, input, select {
 .sport-hiking { background: rgba(132, 204, 22, 0.15); color: #a3e635; }
 .sport-walking { background: rgba(148, 163, 184, 0.15); color: #cbd5e1; }
 .sport-skiing { background: rgba(56, 189, 248, 0.15); color: #7dd3fc; }
+.sport-paddling { background: rgba(14, 165, 233, 0.16); color: #38bdf8; }
+.sport-climbing { background: rgba(251, 146, 60, 0.16); color: #fb923c; }
+.sport-yoga { background: rgba(45, 212, 191, 0.16); color: #2dd4bf; }
 .sport-other { background: rgba(148, 163, 184, 0.14); color: #cbd5e1; }
 
 .act-name {
