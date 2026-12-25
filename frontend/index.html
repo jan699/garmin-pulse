@@ -3,72 +3,71 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Garmin Pulse – Osobní přehled aktivit a zdraví</title>
-  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 28 28'%3E%3Cpolygon points='14,3 25,23 3,23' fill='%2300A7E1'/%3E%3Cpolygon points='14,10 19.5,20 8.5,20' fill='%230B0F14'/%3E%3C/svg%3E" />
-  <meta name="description" content="Osobní webová aplikace ve stylu Garmin Connect pro přehled aktivit, Body Battery, spánku, stresu, HRV a tréninkových trendů." />
-  <link rel="stylesheet" href="/css/styles.css" />
+  <title>Garmin Pulse – Osobní tréninkový OS</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 28 28'%3E%3Cpolygon points='14,3 25,23 3,23' fill='%2338BDF8'/%3E%3Cpolygon points='14,10 19.5,20 8.5,20' fill='%230A1628'/%3E%3C/svg%3E" />
+  <meta name="description" content="Osobní Liquid Glass dashboard pro Garmin Connect a Intervals.icu – kondice CTL/ATL/TSB, editovatelný kalendář, sezónní cíle, organická mapa svalů, spánek, HRV a živá synchronizace." />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/css/styles.css?v=2" />
 </head>
-<body>
-  <div class="app-shell">
-    <!-- Left Navigation Rail -->
-    <aside class="sidebar" aria-label="Hlavní navigace">
-      <div class="brand">
-        <div class="brand-mark" aria-hidden="true">
-          <svg viewBox="0 0 28 28" width="26" height="26" fill="none">
-            <polygon points="14,3 25,23 3,23" fill="#00A7E1" />
-            <polygon points="14,10 19.5,20 8.5,20" fill="#0B0F14" />
-          </svg>
-        </div>
-        <div class="brand-text">
-          <span class="brand-name">Garmin Pulse</span>
-          <span class="brand-sub">Osobní telemetrie</span>
-        </div>
-      </div>
+<body data-wallpaper="dawn">
+  <!-- Full-bleed Atmospheric Alpine Wallpaper -->
+  <div class="wallpaper-bg" aria-hidden="true"></div>
+  <div class="wallpaper-scrim" aria-hidden="true"></div>
 
-      <nav class="nav-list">
-        <button id="nav-myday" class="nav-item active" data-view="myday">
-          <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M4.93 4.93l1.41 1.41m11.32 11.32 1.41 1.41M2 12h2m16 0h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>
-          <span>Můj den</span>
-        </button>
-        <button id="nav-activities" class="nav-item" data-view="activities">
-          <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 12h-4l-3 9L9 3l-3 9H2"/></svg>
-          <span>Aktivity</span>
-        </button>
-        <button id="nav-trends" class="nav-item" data-view="trends">
-          <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v18h18"/><path d="m19 9-5 5-4-4-3 3"/></svg>
-          <span>Trendy a statistiky</span>
-        </button>
-        <button id="nav-sync" class="nav-item" data-view="sync">
-          <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/><path d="M3 12a9 9 0 0 0 9 9 9.75 9.75 0 0 0 6.74-2.74L21 16"/><path d="M16 16h5v5"/></svg>
-          <span>Sync &amp; Import</span>
-        </button>
-      </nav>
+  <!-- Frameless Full-Viewport Stage -->
+  <main class="stage">
+    <div id="view-root" class="view-container"></div>
 
-      <div class="sidebar-footer">
-        <div id="source-status-card" class="source-status">
-          <span class="status-dot demo" id="status-dot"></span>
-          <div class="source-status-text">
-            <div class="source-label" id="source-label">Demo data (90 dní)</div>
-            <div class="source-sub" id="source-sub">Připoj Garmin nebo nahraj ZIP</div>
-          </div>
-        </div>
-        <div class="athlete-row">
-          <div class="avatar" id="athlete-avatar">JN</div>
-          <div class="athlete-meta">
-            <div class="athlete-name" id="athlete-name">Jan Novák</div>
-            <div class="athlete-vo2" id="athlete-vo2">VO2 Max 54</div>
-          </div>
-        </div>
-      </div>
-    </aside>
+    <!-- Subtle Bottom Attribution Strip -->
+    <footer class="stage-footer">
+      <span id="footer-status">Garmin Pulse · načítání dat…</span>
+      <span id="footer-hint">← → přepínají obrazovky · Ctrl+K hledání</span>
+    </footer>
+  </main>
 
-    <!-- Main Viewport -->
-    <main class="main-content">
-      <div id="view-root" class="view-container"></div>
-    </main>
-  </div>
+  <!-- Floating Bottom Liquid Glass Pill Dock -->
+  <nav class="glass-dock" aria-label="Hlavní navigace">
+    <button id="dock-prev" class="dock-btn dock-arrow" title="Předchozí obrazovka (←)" aria-label="Předchozí obrazovka">
+      <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="m15 18-6-6 6-6"/></svg>
+    </button>
+    <button id="dock-next" class="dock-btn dock-arrow" title="Další obrazovka (→)" aria-label="Další obrazovka">
+      <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="m9 18 6-6-6-6"/></svg>
+    </button>
 
-  <!-- Activity Detail Drawer / Modal -->
+    <span class="dock-sep" aria-hidden="true"></span>
+
+    <button class="dock-btn nav-item active" data-view="fitness" data-tooltip="Kondice &amp; Tréninky" aria-label="Kondice a tréninky">
+      <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M22 12h-4l-3 9L9 3l-3 9H2"/></svg>
+    </button>
+    <button class="dock-btn nav-item" data-view="calendar" data-tooltip="Plán &amp; Kalendář" aria-label="Plán a kalendář">
+      <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect width="18" height="18" x="3" y="4" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg>
+    </button>
+    <button class="dock-btn nav-item" data-view="season" data-tooltip="Sezóna &amp; Závody" aria-label="Sezóna a závody">
+      <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 15s1-1 4-1 5 2 8 2 4-1 4-1V3s-1 1-4 1-5-2-8-2-4 1-4 1z"/><line x1="4" x2="4" y1="22" y2="15"/></svg>
+    </button>
+    <button class="dock-btn nav-item" data-view="strength" data-tooltip="Síla &amp; Svaly" aria-label="Síla a svalová mapa">
+      <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="m6.5 6.5 11 11"/><path d="m21 21-1-1"/><path d="m3 3 1 1"/><path d="m18 22 4-4"/><path d="m2 6 4-4"/><path d="m3 10 7-7"/><path d="m14 21 7-7"/></svg>
+    </button>
+    <button class="dock-btn nav-item" data-view="myday" data-tooltip="Dnes &amp; Zdraví" aria-label="Dnes a zdraví">
+      <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z"/></svg>
+    </button>
+    <button class="dock-btn nav-item" data-view="connections" data-tooltip="Připojení &amp; Sync" aria-label="Připojené zdroje a synchronizace">
+      <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22v-5"/><path d="M9 8V2"/><path d="M15 8V2"/><path d="M18 8v5a4 4 0 0 1-4 4h-4a4 4 0 0 1-4-4V8Z"/></svg>
+    </button>
+
+    <span class="dock-sep" aria-hidden="true"></span>
+
+    <button id="dock-search" class="dock-btn" data-tooltip="Hledat (Ctrl+K)" aria-label="Rychlé vyhledávání">
+      <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+    </button>
+    <button id="dock-wallpaper" class="dock-btn" data-tooltip="Atmosféra tapety" aria-label="Přepnout atmosféru tapety">
+      <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M4.93 4.93l1.41 1.41m11.32 11.32 1.41 1.41M2 12h2m16 0h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>
+    </button>
+  </nav>
+
+  <!-- Activity Detail Slide-Over Sheet -->
   <div id="activity-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="modal-title">
     <div class="modal-sheet">
       <div class="modal-header">
@@ -78,16 +77,214 @@
           <div id="modal-subtitle" class="modal-subtitle"></div>
         </div>
         <button id="modal-close" class="icon-btn" aria-label="Zavřít detail">
-          <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 6 6 18M6 6l12 12"/></svg>
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 6 6 18M6 6l12 12"/></svg>
         </button>
       </div>
       <div id="modal-body" class="modal-body"></div>
     </div>
   </div>
 
+  <!-- Editable Planned Session Modal (Calendar CRUD) -->
+  <div id="plan-modal" class="modal-backdrop modal-center hidden" role="dialog" aria-modal="true" aria-labelledby="plan-modal-title">
+    <div class="modal-dialog glass-card">
+      <div class="modal-header">
+        <div>
+          <h2 id="plan-modal-title" class="modal-title" style="font-size:18px">Naplánovat trénink</h2>
+          <div class="modal-subtitle">Uloží se lokálně a lze exportovat do .ics kalendáře</div>
+        </div>
+        <button id="plan-modal-close" class="icon-btn" aria-label="Zavřít">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 6 6 18M6 6l12 12"/></svg>
+        </button>
+      </div>
+      <form id="plan-editor-form" class="modal-body" style="padding-top:14px">
+        <input id="plan-id" type="hidden" />
+        <div class="form-grid-2">
+          <div class="form-group">
+            <label class="form-label" for="plan-date">Datum</label>
+            <input id="plan-date" class="input" type="date" required />
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="plan-sport">Sport</label>
+            <select id="plan-sport" class="select">
+              <option value="running">Běh</option>
+              <option value="paddling">Kajak / Voda</option>
+              <option value="strength">Posilovna</option>
+              <option value="cycling">Cyklistika</option>
+              <option value="skiing">Lyže / Běžky</option>
+              <option value="climbing">Lezení</option>
+              <option value="yoga">Jóga / Mobilita</option>
+              <option value="other">Ostatní</option>
+            </select>
+          </div>
+          <div class="form-group" style="grid-column:span 2">
+            <label class="form-label" for="plan-title">Název tréninku</label>
+            <input id="plan-title" class="input" type="text" placeholder="např. Prahové intervaly 4×8 min" required />
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="plan-duration">Délka (min)</label>
+            <input id="plan-duration" class="input" type="number" min="10" max="480" value="55" required />
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="plan-zone">Cílová zóna / intenzita</label>
+            <input id="plan-zone" class="input" type="text" placeholder="Z2–Z3 / 145–160 bpm" value="Z2–Z3" />
+          </div>
+          <div class="form-group" style="grid-column:span 2">
+            <label class="form-label" for="plan-notes">Poznámka</label>
+            <input id="plan-notes" class="input" type="text" placeholder="Rozklus 10 min, hlavní blok, výklus…" />
+          </div>
+        </div>
+        <div style="display:flex;justify-content:space-between;gap:10px;margin-top:6px">
+          <button type="button" id="plan-delete" class="btn btn-danger hidden">Smazat</button>
+          <div style="display:flex;gap:8px;margin-left:auto">
+            <button type="button" id="plan-cancel" class="btn btn-secondary">Zrušit</button>
+            <button type="submit" class="btn btn-primary">Uložit trénink</button>
+          </div>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Multi-Race Manager Modal -->
+  <div id="goal-modal" class="modal-backdrop modal-center hidden" role="dialog" aria-modal="true" aria-labelledby="goal-modal-title">
+    <div class="modal-dialog glass-card" style="width:min(620px,100%)">
+      <div class="modal-header">
+        <div>
+          <h2 id="goal-modal-title" class="modal-title" style="font-size:18px">Správce závodů &amp; cílů sezóny</h2>
+          <div class="modal-subtitle">Podporuje libovolný počet multi-sport závodů a turnajů</div>
+        </div>
+        <button id="goal-modal-close" class="icon-btn" aria-label="Zavřít">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 6 6 18M6 6l12 12"/></svg>
+        </button>
+      </div>
+      <div class="modal-body" style="padding-top:14px">
+        <div id="races-manager-list" style="display:flex;flex-direction:column;gap:8px"></div>
+        <form id="goal-editor-form" style="border-top:1px solid rgba(255,255,255,0.12);padding-top:12px">
+          <div class="card-eyebrow" style="margin-bottom:8px" id="goal-form-heading">Upravit / přidat závod</div>
+          <input id="goal-race-id" type="hidden" />
+          <div class="form-grid-2">
+            <div class="form-group">
+              <label class="form-label" for="goal-name">Název závodu / turnaje</label>
+              <input id="goal-name" class="input" type="text" required />
+            </div>
+            <div class="form-group">
+              <label class="form-label" for="goal-sport">Sport</label>
+              <select id="goal-sport" class="select">
+                <option value="running">Běh</option>
+                <option value="paddling">Kajak / Canoe Polo</option>
+                <option value="cycling">Cyklistika</option>
+                <option value="skiing">Běžky / Lyže</option>
+                <option value="climbing">Lezení</option>
+                <option value="other">Ostatní</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label class="form-label" for="goal-date">Datum závodu</label>
+              <input id="goal-date" class="input" type="date" required />
+            </div>
+            <div class="form-group">
+              <label class="form-label" for="goal-priority">Priorita</label>
+              <select id="goal-priority" class="select">
+                <option value="A">A – Hlavní vrchol</option>
+                <option value="B">B – Vedlejší závod</option>
+                <option value="C">C – Přípravný start</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label class="form-label" for="goal-time">Cílový čas / výsledek</label>
+              <input id="goal-time" class="input" type="text" placeholder="1:28:00 nebo Top 3" required />
+            </div>
+            <div class="form-group">
+              <label class="form-label" for="goal-pace">Cílové tempo / pozn.</label>
+              <input id="goal-pace" class="input" type="text" placeholder="4:10 /km" />
+            </div>
+            <div class="form-group">
+              <label class="form-label" for="goal-ctl">Cílová kondice (CTL)</label>
+              <input id="goal-ctl" class="input" type="number" min="20" max="150" value="58" />
+            </div>
+            <div class="form-group">
+              <label class="form-label" for="goal-threshold-hr">Prahový tep (bpm)</label>
+              <input id="goal-threshold-hr" class="input" type="number" min="120" max="210" value="172" />
+            </div>
+          </div>
+          <div style="display:flex;justify-content:space-between;gap:8px;margin-top:6px">
+            <button type="button" id="goal-new-btn" class="btn btn-secondary">+ Nový závod</button>
+            <div style="display:flex;gap:8px">
+              <button type="button" id="goal-cancel" class="btn btn-secondary">Zavřít</button>
+              <button type="submit" class="btn btn-primary">Uložit závod</button>
+            </div>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <!-- Quick Strength Log Modal -->
+  <div id="strength-modal" class="modal-backdrop modal-center hidden" role="dialog" aria-modal="true" aria-labelledby="strength-modal-title">
+    <div class="modal-dialog glass-card">
+      <div class="modal-header">
+        <div>
+          <h2 id="strength-modal-title" class="modal-title" style="font-size:18px">Zapsat silovou sérii</h2>
+          <div class="modal-subtitle">Ihned přepočítá odhad 1RM, týdenní objem i mapu svalů</div>
+        </div>
+        <button id="strength-modal-close" class="icon-btn" aria-label="Zavřít">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 6 6 18M6 6l12 12"/></svg>
+        </button>
+      </div>
+      <form id="strength-log-form" class="modal-body" style="padding-top:14px">
+        <div class="form-grid-2">
+          <div class="form-group" style="grid-column:span 2">
+            <label class="form-label" for="str-exercise">Cvik</label>
+            <input id="str-exercise" class="input" type="text" list="str-exercise-list" placeholder="Dřep / Back Squat" required />
+            <datalist id="str-exercise-list">
+              <option value="Dřep / Back Squat"></option>
+              <option value="Mrtvý tah / Deadlift"></option>
+              <option value="Shyby se zátěží"></option>
+              <option value="Bench Press"></option>
+              <option value="Přítahy v předklonu / Row"></option>
+              <option value="Bulharské dřepy / Lunge"></option>
+              <option value="Tlaky na ramena / Shoulder Press"></option>
+            </datalist>
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="str-weight">Váha (kg)</label>
+            <input id="str-weight" class="input" type="number" step="0.5" min="0" value="80" required />
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="str-reps">Opakování</label>
+            <input id="str-reps" class="input" type="number" min="1" max="50" value="8" required />
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="str-sets">Počet sérií</label>
+            <input id="str-sets" class="input" type="number" min="1" max="20" value="4" required />
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="str-date">Datum</label>
+            <input id="str-date" class="input" type="date" required />
+          </div>
+        </div>
+        <div style="display:flex;justify-content:flex-end;gap:8px;margin-top:6px">
+          <button type="button" id="strength-cancel" class="btn btn-secondary">Zrušit</button>
+          <button type="submit" class="btn btn-primary">Přidat do logu</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Quick Command & Search Palette (Ctrl+K) -->
+  <div id="cmd-modal" class="modal-backdrop modal-center hidden" role="dialog" aria-modal="true" aria-label="Rychlé vyhledávání">
+    <div class="cmd-palette glass-card">
+      <div class="cmd-input-row">
+        <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="rgba(255,255,255,0.65)" stroke-width="2"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+        <input id="cmd-input" class="cmd-input" type="search" placeholder="Hledej aktivitu, obrazovku, sval nebo akci…" autocomplete="off" />
+        <span class="cmd-kbd">ESC</span>
+      </div>
+      <div id="cmd-results" class="cmd-results"></div>
+    </div>
+  </div>
+
   <!-- Toast Notification -->
   <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
 
-  <script type="module" src="/js/app.js"></script>
+  <script type="module" src="/js/app.js?v=2"></script>
 </body>
 </html>
