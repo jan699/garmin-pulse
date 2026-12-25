@@ -1,5 +1,6 @@
 import { generateDemoDataset } from "./demoData.js";
 import { attachChartTooltips } from "./charts.js";
+import { GpxHeatmapController, MAP_STYLES } from "./heatmap.js";
 import {
   DEFAULT_PREFERENCES,
   MUSCLE_LABELS,
@@ -13,6 +14,7 @@ import {
   renderSeason,
   renderStrength,
   renderMyDay,
+  renderMapView,
   renderConnections,
   renderActivityDetailBody,
   sportInfo,
@@ -21,13 +23,14 @@ import {
   escapeHtml,
 } from "./views.js";
 
-const VIEW_ORDER = ["fitness", "calendar", "season", "strength", "myday", "connections"];
+const VIEW_ORDER = ["fitness", "calendar", "season", "strength", "myday", "map", "connections"];
 const VIEW_LABELS = {
   fitness: "Kondice & Tréninky",
   calendar: "Plán & Kalendář",
   season: "Sezóna & Závody",
   strength: "Síla & Svaly",
   myday: "Dnes & Zdraví",
+  map: "Heatmapa GPX",
   connections: "Připojení & Sync",
 };
 const WALLPAPERS = [
@@ -53,6 +56,10 @@ const state = {
   calendarMonth: null,
   selectedExerciseIdx: 0,
   selectedMuscle: null,
+  mapStyle: "osm-dark",
+  mapMode: "heat",
+  mapSportFilter: "all",
+  showMapyKeyForm: false,
   filters: { sport: "all", query: "" },
   data: generateDemoDataset(),
   preferences: loadLocalJson("garmin_pulse_prefs", {}),
@@ -432,12 +439,13 @@ function renderCmdResults(q) {
   });
 }
 
+let activeHeatmapCtrl = null;
+
 /* ---------- Render Dispatcher ---------- */
 function render(animate = false) {
-  if (animate) {
-    viewRoot.style.animation = "none";
-    void viewRoot.offsetHeight;
-    viewRoot.style.animation = "";
+  if (activeHeatmapCtrl) {
+    activeHeatmapCtrl.destroy();
+    activeHeatmapCtrl = null;
   }
 
   if (state.view === "fitness") {
@@ -455,6 +463,9 @@ function render(animate = false) {
   } else if (state.view === "myday") {
     viewRoot.innerHTML = renderMyDay(state);
     bindMyDayEvents();
+  } else if (state.view === "map") {
+    viewRoot.innerHTML = renderMapView(state);
+    bindMapEvents();
   } else if (state.view === "connections") {
     viewRoot.innerHTML = renderConnections(state);
     bindSyncEvents();
@@ -576,6 +587,158 @@ function bindStrengthEvents() {
       state.selectedMuscle = state.selectedMuscle === key ? null : key;
       render();
     });
+  });
+}
+
+function bindMapEvents() {
+  const stageEl = document.getElementById("gpx-heatmap-stage");
+  const allActs = state.data.activities || [];
+  const sportFilter = state.mapSportFilter || "all";
+  const tracks = allActs
+    .filter((a) => sportFilter === "all" || a.sport === sportFilter)
+    .map((a) => ({
+      id: a.id,
+      name: a.name,
+      sport: a.sport,
+      color: sportInfo(a.sport).color,
+      points: (a.track || []).filter((p) => typeof p.lat === "number" && typeof p.lng === "number"),
+    }))
+    .filter((t) => t.points.length >= 2);
+
+  const mapyConfigured = Boolean(state.backendStatus?.mapyConfigured);
+  const styleKey =
+    MAP_STYLES[state.mapStyle]?.needsMapyKey && !mapyConfigured ? "osm-dark" : state.mapStyle || "osm-dark";
+
+  if (stageEl) {
+    activeHeatmapCtrl = new GpxHeatmapController(stageEl, {
+      style: styleKey,
+      mode: state.mapMode || "heat",
+      tracks,
+    });
+  }
+
+  document.getElementById("map-zoom-in")?.addEventListener("click", () => activeHeatmapCtrl?.zoomBy(1));
+  document.getElementById("map-zoom-out")?.addEventListener("click", () => activeHeatmapCtrl?.zoomBy(-1));
+  document.getElementById("map-fit")?.addEventListener("click", () => {
+    activeHeatmapCtrl?.fitTracks();
+    activeHeatmapCtrl?.requestRender();
+  });
+
+  viewRoot.querySelectorAll("[data-map-style]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      const key = btn.dataset.mapStyle;
+      if (MAP_STYLES[key]?.needsMapyKey && !state.backendStatus?.mapyConfigured) {
+        state.showMapyKeyForm = true;
+        showToast("Pro Mapy.com zadej zdarma svůj API klíč z developer.mapy.com.");
+        render();
+        return;
+      }
+      state.mapStyle = key;
+      activeHeatmapCtrl?.setStyle(key);
+      const metaEl = document.getElementById("map-style-meta");
+      if (metaEl) metaEl.textContent = `Podklad: ${MAP_STYLES[key]?.label || key}`;
+      viewRoot.querySelectorAll("[data-map-style]").forEach((b) => b.classList.toggle("active", b.dataset.mapStyle === key));
+    });
+  });
+
+  viewRoot.querySelectorAll("[data-map-mode]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      state.mapMode = btn.dataset.mapMode;
+      render();
+    });
+  });
+
+  viewRoot.querySelectorAll("[data-map-sport]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      state.mapSportFilter = btn.dataset.mapSport;
+      render();
+    });
+  });
+
+  document.getElementById("btn-toggle-mapy-key")?.addEventListener("click", () => {
+    state.showMapyKeyForm = !state.showMapyKeyForm;
+    render();
+  });
+
+  document.getElementById("mapy-key-form")?.addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const apiKey = document.getElementById("mapy-api-key-input")?.value.trim() || "";
+    if (!apiKey) return;
+    try {
+      const res = await fetch("/api/mapy/config", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ apiKey }),
+      });
+      if (!res.ok) throw new Error("Restartuj server.py pro aktivaci Mapy.com proxy.");
+      state.showMapyKeyForm = false;
+      state.mapStyle = "mapy-outdoor";
+      showToast("Mapy.com klíč uložen! Přepínám na Mapy.com Turistická.");
+      await fetchBackendData();
+    } catch (err) {
+      showToast(`Chyba: ${err.message}`);
+    }
+  });
+
+  document.getElementById("btn-clear-mapy-key")?.addEventListener("click", async () => {
+    await fetch("/api/mapy/config", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ apiKey: "" }),
+    });
+    state.mapStyle = "osm-dark";
+    state.showMapyKeyForm = false;
+    showToast("Mapy.com klíč odstraněn.");
+    await fetchBackendData();
+  });
+
+  const gpxInput = document.getElementById("map-gpx-input");
+  document.getElementById("btn-upload-gpx")?.addEventListener("click", () => gpxInput?.click());
+  gpxInput?.addEventListener("change", async (e) => {
+    const files = e.target.files;
+    if (!files || !files.length) return;
+    showToast(`Importuji ${files.length} GPX/FIT souborů…`);
+    const fd = new FormData();
+    for (const f of files) fd.append("files", f);
+    try {
+      const res = await fetch("/api/import", { method: "POST", body: fd });
+      const data = await res.json();
+      if (!res.ok || !data.ok) {
+        showToast(data.detail || "Import selhal.");
+        return;
+      }
+      showToast(`Hotovo! Načteno ${data.stats.activityCount} tras.`);
+      await fetchBackendData();
+    } catch (err) {
+      showToast(`Chyba importu: ${err.message}`);
+    }
+  });
+
+  document.getElementById("btn-sync-gps-tracks")?.addEventListener("click", async (e) => {
+    const btn = e.currentTarget;
+    btn.disabled = true;
+    btn.textContent = "Stahuji GPS trasy…";
+    showToast("Stahuji GPS trasy z Garmin Connect (může trvat 15–30 s)…");
+    try {
+      const res = await fetch("/api/garmin/sync-tracks", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ limit: 25 }),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        showToast(data.detail || "Stažení GPS tras selhalo (restartuj server.py).");
+        btn.disabled = false;
+        btn.textContent = "Stáhnout GPS z Garminu";
+        return;
+      }
+      showToast(`Staženo ${data.withGps} GPS tras (z ${data.fetched} aktivit).`);
+      await fetchBackendData();
+    } catch (err) {
+      showToast(`Chyba: ${err.message}`);
+      btn.disabled = false;
+      btn.textContent = "Stáhnout GPS z Garminu";
+    }
   });
 }
 

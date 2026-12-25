@@ -9,6 +9,7 @@ import io
 import json
 import math
 import struct
+import xml.etree.ElementTree as ET
 import zipfile
 from datetime import datetime, timezone
 from typing import Any
@@ -566,6 +567,122 @@ def _parse_fit_pure_python(data: bytes, filename: str) -> dict[str, Any] | None:
     }
 
 
+def _haversine_km(lat1: float, lon1: float, lat2: float, lon2: float) -> float:
+    r = 6371.0
+    p1, p2 = math.radians(lat1), math.radians(lat2)
+    dp = math.radians(lat2 - lat1)
+    dl = math.radians(lon2 - lon1)
+    a = math.sin(dp / 2) ** 2 + math.cos(p1) * math.cos(p2) * math.sin(dl / 2) ** 2
+    return 2 * r * math.atan2(math.sqrt(a), math.sqrt(max(0.0, 1.0 - a)))
+
+
+def parse_gpx_bytes(raw_bytes: bytes, filename: str = "activity.gpx") -> dict[str, Any] | None:
+    """Parse standard GPX 1.0/1.1 file into a Garmin Pulse activity with full GPS track."""
+    try:
+        root = ET.fromstring(raw_bytes)
+    except Exception:
+        return None
+
+    def _strip_ns(tag: str) -> str:
+        return tag.split("}", 1)[-1] if "}" in tag else tag
+
+    name = filename.rsplit(".", 1)[0]
+    sport_raw = "other"
+    pts_raw: list[dict[str, Any]] = []
+    first_ts: datetime | None = None
+    last_ts: datetime | None = None
+
+    for el in root.iter():
+        t = _strip_ns(el.tag).lower()
+        if t == "name" and el.text and el.text.strip():
+            name = el.text.strip()
+        elif t == "type" and el.text and el.text.strip():
+            sport_raw = el.text.strip()
+        elif t == "trkpt":
+            try:
+                lat = float(el.attrib["lat"])
+                lng = float(el.attrib["lon"])
+            except Exception:
+                continue
+            pt: dict[str, Any] = {"lat": round(lat, 5), "lng": round(lng, 5)}
+            for child in el:
+                ct = _strip_ns(child.tag).lower()
+                if ct == "ele" and child.text:
+                    try:
+                        pt["alt"] = int(round(float(child.text)))
+                    except Exception:
+                        pass
+                elif ct == "time" and child.text:
+                    try:
+                        ts = datetime.fromisoformat(child.text.strip().replace("Z", "+00:00"))
+                        if first_ts is None:
+                            first_ts = ts
+                        last_ts = ts
+                    except Exception:
+                        pass
+                elif ct == "extensions":
+                    for ext in child.iter():
+                        if _strip_ns(ext.tag).lower() in ("hr", "heartrate") and ext.text:
+                            try:
+                                pt["hr"] = int(round(float(ext.text)))
+                            except Exception:
+                                pass
+            pts_raw.append(pt)
+
+    if len(pts_raw) < 2:
+        return None
+
+    total_km = 0.0
+    elev_gain = 0
+    hr_vals: list[int] = []
+    prev_alt: int | None = None
+    for i, pt in enumerate(pts_raw):
+        if i > 0:
+            total_km += _haversine_km(pts_raw[i - 1]["lat"], pts_raw[i - 1]["lng"], pt["lat"], pt["lng"])
+        if "alt" in pt:
+            if prev_alt is not None and pt["alt"] > prev_alt:
+                elev_gain += pt["alt"] - prev_alt
+            prev_alt = pt["alt"]
+        if "hr" in pt:
+            hr_vals.append(pt["hr"])
+
+    step = max(1, len(pts_raw) // 180)
+    track = pts_raw[::step]
+    if track[-1] is not pts_raw[-1]:
+        track.append(pts_raw[-1])
+
+    dur_sec = int((last_ts - first_ts).total_seconds()) if (first_ts and last_ts and last_ts > first_ts) else max(600, int(total_km * 360))
+    date_str = first_ts.date().isoformat() if first_ts else datetime.now(timezone.utc).date().isoformat()
+    start_iso = first_ts.isoformat() if first_ts else f"{date_str}T12:00:00"
+
+    return {
+        "id": f"gpx-{abs(hash((filename, date_str, len(pts_raw)))) % 10**10}",
+        "name": name,
+        "sport": normalize_sport(sport_raw if sport_raw != "other" else name),
+        "rawSport": sport_raw,
+        "date": date_str,
+        "startTime": start_iso,
+        "distanceKm": round(total_km, 2),
+        "durationSec": dur_sec,
+        "elevationGainM": int(elev_gain),
+        "avgHr": int(round(sum(hr_vals) / len(hr_vals))) if hr_vals else None,
+        "maxHr": max(hr_vals) if hr_vals else None,
+        "calories": 0,
+        "avgPowerW": None,
+        "avgCadence": None,
+        "avgSpeedKmh": round(total_km / (dur_sec / 3600.0), 2) if dur_sec > 0 and total_km > 0 else None,
+        "aerobicTE": None,
+        "anaerobicTE": None,
+        "trainingLoad": None,
+        "location": "",
+        "source": "gpx_import",
+        "laps": [],
+        "hrZones": [],
+        "track": track,
+        "detailsLoaded": True,
+    }
+
+
 def import_uploaded_file(filename: str, content: bytes) -> dict[str, Any]:
     """
     Import a Garmin GDPR Export .zip, a standalone .json file, or a .fit file.
@@ -633,13 +750,24 @@ def import_uploaded_file(filename: str, content: bytes) -> dict[str, Any]:
                     if act:
                         activities.append(act)
                         parsed_files += 1
+                elif lm.endswith(".gpx"):
+                    act = parse_gpx_bytes(zf.read(member), member.split("/")[-1])
+                    if act:
+                        activities.append(act)
+                        parsed_files += 1
                 elif lm.endswith(".zip") and "uploaded" in lm:
-                    # Garmin GDPR exports often nest UploadedFiles_*.zip containing .fit files
+                    # Garmin GDPR exports often nest UploadedFiles_*.zip containing .fit/.gpx files
                     try:
                         with zipfile.ZipFile(io.BytesIO(zf.read(member))) as inner_zf:
                             for im in inner_zf.namelist():
-                                if im.lower().endswith(".fit"):
+                                lim = im.lower()
+                                if lim.endswith(".fit"):
                                     act = parse_fit_bytes(inner_zf.read(im), im.split("/")[-1])
+                                    if act:
+                                        activities.append(act)
+                                        parsed_files += 1
+                                elif lim.endswith(".gpx"):
+                                    act = parse_gpx_bytes(inner_zf.read(im), im.split("/")[-1])
                                     if act:
                                         activities.append(act)
                                         parsed_files += 1
@@ -649,6 +777,11 @@ def import_uploaded_file(filename: str, content: bytes) -> dict[str, Any]:
         process_json(filename, content)
     elif lower.endswith(".fit"):
         act = parse_fit_bytes(content, filename)
+        if act:
+            activities.append(act)
+            parsed_files += 1
+    elif lower.endswith(".gpx"):
+        act = parse_gpx_bytes(content, filename)
         if act:
             activities.append(act)
             parsed_files += 1

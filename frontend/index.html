@@ -6,7 +6,7 @@
   <title>Garmin Pulse – Osobní tréninkový OS</title>
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 28 28'%3E%3Cpolygon points='14,3 25,23 3,23' fill='%2338BDF8'/%3E%3Cpolygon points='14,10 19.5,20 8.5,20' fill='%230A1628'/%3E%3C/svg%3E" />
   <meta name="description" content="Osobní Liquid Glass dashboard pro Garmin Connect a Intervals.icu – kondice CTL/ATL/TSB, editovatelný kalendář, sezónní cíle, organická mapa svalů, spánek, HRV a živá synchronizace." />
-  <link rel="stylesheet" href="/css/styles.css?v=3" />
+  <link rel="stylesheet" href="/css/styles.css?v=4" />
 </head>
 <body data-wallpaper="dawn">
   <!-- Full-bleed Atmospheric Alpine Wallpaper -->
@@ -49,6 +49,9 @@
     </button>
     <button class="dock-btn nav-item" data-view="myday" data-tooltip="Dnes &amp; Zdraví" aria-label="Dnes a zdraví">
       <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z"/></svg>
+    </button>
+    <button class="dock-btn nav-item" data-view="map" data-tooltip="Heatmapa GPX" aria-label="Heatmapa GPX tras">
+      <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><polygon points="3 6 9 3 15 6 21 3 21 18 15 21 9 18 3 21"/><line x1="9" x2="9" y1="3" y2="18"/><line x1="15" x2="15" y1="6" y2="21"/></svg>
     </button>
     <button class="dock-btn nav-item" data-view="connections" data-tooltip="Připojení &amp; Sync" aria-label="Připojené zdroje a synchronizace">
       <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22v-5"/><path d="M9 8V2"/><path d="M15 8V2"/><path d="M18 8v5a4 4 0 0 1-4 4h-4a4 4 0 0 1-4-4V8Z"/></svg>
@@ -282,6 +285,6 @@
   <!-- Toast Notification -->
   <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
 
-  <script type="module" src="/js/app.js?v=2"></script>
+  <script type="module" src="/js/app.js?v=4"></script>
 </body>
 </html>

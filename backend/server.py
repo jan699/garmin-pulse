@@ -11,6 +11,8 @@ from __future__ import annotations
 
 import json
 import sys
+import urllib.error
+import urllib.request
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
@@ -25,6 +27,8 @@ BACKEND_DIR = Path(__file__).resolve().parent
 FRONTEND_DIR = BACKEND_DIR.parent / "frontend"
 DATA_DIR = BACKEND_DIR / "data"
 STORE_PATH = DATA_DIR / "store.json"
+MAPY_CONFIG_PATH = DATA_DIR / "mapy_config.json"
+ALLOWED_MAPY_SETS = {"outdoor", "basic", "winter", "aerial"}
 
 if str(BACKEND_DIR) not in sys.path:
     sys.path.insert(0, str(BACKEND_DIR))
@@ -232,6 +236,23 @@ class StrengthLogRequest(BaseModel):
     strengthLog: list[dict[str, Any]]
 
 
+class MapyKeyRequest(BaseModel):
+    apiKey: str = ""
+
+
+class SyncTracksRequest(BaseModel):
+    limit: int = 25
+
+
+def _load_mapy_key() -> str:
+    if not MAPY_CONFIG_PATH.exists():
+        return ""
+    try:
+        return str(json.loads(MAPY_CONFIG_PATH.read_text(encoding="utf-8")).get("apiKey") or "").strip()
+    except Exception:
+        return ""
+
+
 @app.get("/api/status")
 def api_status() -> dict[str, Any]:
     store = _load_store()
@@ -241,6 +262,7 @@ def api_status() -> dict[str, Any]:
         "garminconnectInstalled": garmin_sync.is_library_available(),
         "garminSessionActive": garmin_sync.has_saved_session(),
         "intervals": intervals_sync.get_config_summary(),
+        "mapyConfigured": bool(_load_mapy_key()),
         "dailyCount": len(store.get("dailySummaries") or {}),
         "activityCount": len(store.get("activities") or {}),
         "deviceCount": len(store.get("devices") or []),
@@ -349,6 +371,81 @@ def api_garmin_activity_details(activity_id: str) -> dict[str, Any]:
         return {"ok": True, "cached": False, "activity": target}
 
     return {"ok": True, "cached": False, "activity": details}
+
+
+@app.post("/api/garmin/sync-tracks")
+def api_garmin_sync_tracks(req: SyncTracksRequest) -> dict[str, Any]:
+    """Batch-fetch & cache GPS tracks for outdoor Garmin activities that lack track points."""
+    if not garmin_sync.has_saved_session():
+        raise HTTPException(status_code=400, detail="Nejprve se přihlas k Garmin Connect.")
+
+    store = _load_store()
+    acts = store.get("activities") or []
+    outdoor_sports = {"running", "cycling", "skiing", "paddling", "hiking", "walking", "climbing", "other"}
+    candidates = [
+        a
+        for a in acts
+        if a.get("source") == "garmin_live"
+        and not a.get("track")
+        and not a.get("detailsLoaded")
+        and ((a.get("distanceKm") or 0) > 0.2 or a.get("sport") in outdoor_sports)
+    ][: max(1, min(req.limit, 40))]
+
+    fetched = 0
+    with_gps = 0
+    for act in candidates:
+        try:
+            det = garmin_sync.fetch_activity_details(str(act["id"]))
+            for k in ("track", "hrZones", "laps", "exerciseSets"):
+                if det.get(k):
+                    act[k] = det[k]
+            act["detailsLoaded"] = True
+            fetched += 1
+            if any(isinstance(p.get("lat"), (int, float)) for p in (act.get("track") or [])):
+                with_gps += 1
+        except Exception:
+            continue
+
+    if fetched > 0:
+        _save_store(store)
+    return {"ok": True, "fetched": fetched, "withGps": with_gps}
+
+
+@app.post("/api/mapy/config")
+def api_save_mapy_key(req: MapyKeyRequest) -> dict[str, Any]:
+    key = req.apiKey.strip()
+    if not key:
+        if MAPY_CONFIG_PATH.exists():
+            MAPY_CONFIG_PATH.unlink()
+        return {"ok": True, "mapyConfigured": False}
+    DATA_DIR.mkdir(parents=True, exist_ok=True)
+    MAPY_CONFIG_PATH.write_text(json.dumps({"apiKey": key}, indent=2), encoding="utf-8")
+    return {"ok": True, "mapyConfigured": True}
+
+
+@app.get("/api/mapy-tile/{mapset}/{z}/{x}/{y}")
+def api_mapy_tile(mapset: str, z: int, x: int, y: int) -> Response:
+    """Local proxy for Mapy.com REST map tiles so the user's API key never reaches the browser."""
+    if mapset not in ALLOWED_MAPY_SETS or not (0 <= z <= 19):
+        raise HTTPException(status_code=400, detail="Neplatný mapset nebo zoom.")
+    api_key = _load_mapy_key()
+    if not api_key:
+        raise HTTPException(status_code=404, detail="Mapy.com API klíč není nastaven.")
+    url = f"https://api.mapy.com/v1/maptiles/{mapset}/256/{z}/{x}/{y}?apikey={api_key}"
+    req = urllib.request.Request(url, headers={"User-Agent": "GarminPulse/2.0"})
+    try:
+        with urllib.request.urlopen(req, timeout=10) as resp:
+            tile_bytes = resp.read()
+            ctype = resp.headers.get("Content-Type", "image/png")
+            return Response(
+                content=tile_bytes,
+                media_type=ctype,
+                headers={"Cache-Control": "public, max-age=86400"},
+            )
+    except urllib.error.HTTPError as exc:
+        raise HTTPException(status_code=exc.code, detail=f"Mapy.com tile error ({exc.code})") from exc
+    except Exception as exc:
+        raise HTTPException(status_code=502, detail=str(exc)) from exc
 
 
 @app.post("/api/intervals/connect")

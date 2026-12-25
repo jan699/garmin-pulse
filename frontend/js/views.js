@@ -1,3 +1,4 @@
+import { MAP_STYLES } from "./heatmap.js";
 import {
   fitnessMultiCurveSVG,
   sportDonutSVG,
@@ -1292,9 +1293,9 @@ export function renderConnections(state) {
           <span class="card-pill info">Offline import</span>
         </div>
         <div id="import-dropzone" class="dropzone">
-          <div style="font-size:12px;font-weight:600;margin-bottom:3px">Přetáhni .zip, .json nebo .fit</div>
-          <div style="font-size:10.5px;color:var(--text-muted);margin-bottom:9px">Sloučí se bez duplicit · přidá GPS a kola</div>
-          <input id="import-file-input" type="file" multiple accept=".zip,.json,.fit" style="display:none" />
+          <div style="font-size:12px;font-weight:600;margin-bottom:3px">Přetáhni .zip, .gpx, .json nebo .fit</div>
+          <div style="font-size:10.5px;color:var(--text-muted);margin-bottom:9px">Sloučí se bez duplicit · přidá GPS trasy do heatmapy</div>
+          <input id="import-file-input" type="file" multiple accept=".zip,.json,.fit,.gpx" style="display:none" />
           <button type="button" id="btn-choose-files" class="btn btn-secondary">Vybrat soubory</button>
         </div>
         <div id="import-result"></div>
@@ -1361,6 +1362,130 @@ export function renderConnections(state) {
         <div class="card-source"><span><span class="source-dot-inline"></span>Lokální FastAPI server · port 8787</span></div>
       </section>
     </div>
+  `;
+}
+
+/* ==========================================================================
+ * VIEW 7: HEATMAPA GPX TRAS (Mapy.com + OpenStreetMap)
+ * ========================================================================== */
+export function renderMapView(state) {
+  const refDate = getReferenceDate(state.data);
+  const allActs = state.data.activities || [];
+  const gpsActs = allActs.filter((a) => Array.isArray(a.track) && a.track.filter((p) => typeof p.lat === "number" && typeof p.lng === "number").length >= 2);
+  const sportFilter = state.mapSportFilter || "all";
+  const filteredGps = sportFilter === "all" ? gpsActs : gpsActs.filter((a) => a.sport === sportFilter);
+  const totalKm = filteredGps.reduce((s, a) => s + (a.distanceKm || 0), 0);
+
+  const mapyConfigured = Boolean(state.backendStatus?.mapyConfigured);
+  const activeStyle = state.mapStyle || (mapyConfigured ? "mapy-outdoor" : "osm-dark");
+  const activeMode = state.mapMode || "heat";
+  const showMapyForm = Boolean(state.showMapyKeyForm);
+
+  const presentSports = [...new Set(gpsActs.map((a) => a.sport).filter(Boolean))];
+  const sportChips = [["all", `Vše (${gpsActs.length})`], ...presentSports.map((s) => [s, sportInfo(s).label])];
+  const garminLoggedIn = Boolean(state.backendStatus?.garminSessionActive);
+  const missingGpsCount = allActs.filter((a) => a.source === "garmin_live" && !a.track?.length && (a.distanceKm || 0) > 0.2).length;
+
+  return `
+    <header class="hero-header">
+      <div>
+        <div class="hero-eyebrow">${fmtHeroEyebrow(refDate, state.data.profile)}</div>
+        <h1 class="hero-headline">
+          <span class="hero-primary">Heatmapa tvých tras.</span>
+          <span class="hero-secondary"> ${filteredGps.length} GPS tras · ${totalKm.toFixed(0)} km zmapováno.</span>
+        </h1>
+        <div class="hero-meta">
+          <span id="map-style-meta">Podklad: ${MAP_STYLES[activeStyle]?.label || "OpenStreetMap"}</span>
+          <span class="sep">·</span>
+          <span>Mapy.com: ${mapyConfigured ? "Aktivní (vlastní API klíč)" : "Volitelný bezplatný klíč"}</span>
+          ${missingGpsCount > 0 ? `<span class="sep">·</span><span>${missingGpsCount} Garmin aktivit čeká na stažení GPS</span>` : ""}
+        </div>
+      </div>
+      <div class="hero-actions">
+        ${
+          garminLoggedIn
+            ? `<button class="btn btn-primary" id="btn-sync-gps-tracks">Stáhnout GPS z Garminu</button>`
+            : ""
+        }
+        <input id="map-gpx-input" type="file" multiple accept=".gpx,.fit,.zip" style="display:none" />
+        <button class="btn btn-secondary" id="btn-upload-gpx">+ Nahrát .gpx / .fit</button>
+        <button class="btn btn-secondary" id="btn-toggle-mapy-key">${mapyConfigured ? "Mapy.com klíč ✓" : "Připojit Mapy.com"}</button>
+      </div>
+    </header>
+
+    ${
+      showMapyForm
+        ? `
+        <section class="glass-card" style="margin-bottom:12px">
+          <div class="card-top">
+            <span class="card-eyebrow">Mapy.com (Seznam) – bezplatný osobní API klíč (250 000 dlaždic/měsíc zdarma)</span>
+            <span class="card-pill info">developer.mapy.com</span>
+          </div>
+          <form id="mapy-key-form" style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
+            <input id="mapy-api-key-input" class="input" type="password" placeholder="Vlož Mapy.com API klíč (uloží se jen lokálně do backend/data/mapy_config.json)…" style="flex:1;min-width:260px" />
+            <button type="submit" class="btn btn-primary">Uložit &amp; aktivovat Mapy.com</button>
+            ${mapyConfigured ? `<button type="button" id="btn-clear-mapy-key" class="btn btn-danger">Odstranit klíč</button>` : ""}
+          </form>
+        </section>
+      `
+        : ""
+    }
+
+    <section class="glass-card">
+      <div class="card-top" style="flex-wrap:wrap">
+        <div class="sessions-toolbar" style="margin:0">
+          ${Object.entries(MAP_STYLES)
+            .map(([key, def]) => {
+              const locked = def.needsMapyKey && !mapyConfigured;
+              return `<button class="glass-chip ${activeStyle === key ? "active" : ""}" data-map-style="${key}" title="${locked ? "Vyžaduje bezplatný API klíč z developer.mapy.com" : def.label}">${def.label}${locked ? " 🔒" : ""}</button>`;
+            })
+            .join("")}
+        </div>
+        <div class="mini-pill-group">
+          <button class="mini-pill-btn ${activeMode === "heat" ? "active" : ""}" data-map-mode="heat">Termální heatmapa</button>
+          <button class="mini-pill-btn ${activeMode === "sport" ? "active" : ""}" data-map-mode="sport">Podle sportu</button>
+        </div>
+      </div>
+
+      ${
+        sportChips.length > 1
+          ? `<div class="sessions-toolbar" style="margin:4px 0 9px">
+              ${sportChips.map(([k, l]) => `<button class="glass-chip ${sportFilter === k ? "active" : ""}" data-map-sport="${k}">${l}</button>`).join("")}
+            </div>`
+          : ""
+      }
+
+      <div id="gpx-heatmap-stage" class="heatmap-stage">
+        <canvas class="heatmap-canvas"></canvas>
+        <div class="map-overlay-controls">
+          <button class="map-ctrl-btn" id="map-zoom-in" title="Přiblížit">+</button>
+          <button class="map-ctrl-btn" id="map-zoom-out" title="Oddálit">−</button>
+          <button class="map-ctrl-btn" id="map-fit" title="Vycentrovat na trasy">⌖</button>
+        </div>
+        <div class="map-legend-overlay">
+          ${
+            activeMode === "heat"
+              ? `<span>Méně</span><span class="heat-gradient-bar"></span><span>Časté trasy</span>`
+              : `<span>Barvy dle sportu · táhni myší &amp; kolečkem přibližuj</span>`
+          }
+        </div>
+        <div class="map-attribution"></div>
+        ${
+          filteredGps.length === 0
+            ? `
+            <div style="position:absolute;inset:0;display:grid;place-items:center;pointer-events:none;padding:20px">
+              <div class="glass-card" style="max-width:440px;text-align:center;pointer-events:auto">
+                <div style="font-size:15px;font-weight:600;margin-bottom:5px">Zatím nejsou načtené žádné GPS trasy</div>
+                <div style="font-size:12px;color:var(--text-secondary)">
+                  Klikni nahoře na <strong>Stáhnout GPS z Garminu</strong> (stáhne reálné trasy tvých outdoor aktivit), nebo nahraj libovolné <strong>.gpx / .fit</strong> soubory.
+                </div>
+              </div>
+            </div>
+          `
+            : ""
+        }
+      </div>
+    </section>
   `;
 }
 
