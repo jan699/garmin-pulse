@@ -13,6 +13,7 @@ import {
   DEFAULT_PREFERENCES,
   MUSCLE_LABELS,
   getReferenceDate,
+  isoDateOffset,
   computeActivityLoad,
   computeFitnessSeries,
   computeTargetCtlRamp,
@@ -1371,9 +1372,13 @@ export function renderConnections(state) {
 export function renderMapView(state) {
   const refDate = getReferenceDate(state.data);
   const allActs = state.data.activities || [];
-  const gpsActs = allActs.filter((a) => Array.isArray(a.track) && a.track.filter((p) => typeof p.lat === "number" && typeof p.lng === "number").length >= 2);
+  const gpsActsAll = allActs.filter((a) => Array.isArray(a.track) && a.track.filter((p) => typeof p.lat === "number" && typeof p.lng === "number").length >= 2);
+  const mapRangeDays = state.mapRangeDays ?? 0; // 0 = Vše
+  const cutoffIso = mapRangeDays > 0 ? isoDateOffset(refDate, -mapRangeDays) : null;
+  const gpsInRange = cutoffIso ? gpsActsAll.filter((a) => !a.date || a.date >= cutoffIso) : gpsActsAll;
+
   const sportFilter = state.mapSportFilter || "all";
-  const filteredGps = sportFilter === "all" ? gpsActs : gpsActs.filter((a) => a.sport === sportFilter);
+  const filteredGps = sportFilter === "all" ? gpsInRange : gpsInRange.filter((a) => a.sport === sportFilter);
   const totalKm = filteredGps.reduce((s, a) => s + (a.distanceKm || 0), 0);
 
   const mapyConfigured = Boolean(state.backendStatus?.mapyConfigured);
@@ -1381,8 +1386,8 @@ export function renderMapView(state) {
   const activeMode = state.mapMode || "heat";
   const showMapyForm = Boolean(state.showMapyKeyForm);
 
-  const presentSports = [...new Set(gpsActs.map((a) => a.sport).filter(Boolean))];
-  const sportChips = [["all", `Vše (${gpsActs.length})`], ...presentSports.map((s) => [s, sportInfo(s).label])];
+  const presentSports = [...new Set(gpsInRange.map((a) => a.sport).filter(Boolean))];
+  const sportChips = [["all", `Vše (${gpsInRange.length})`], ...presentSports.map((s) => [s, sportInfo(s).label])];
   const garminLoggedIn = Boolean(state.backendStatus?.garminSessionActive);
   const missingGpsCount = allActs.filter((a) => a.source === "garmin_live" && !a.track?.length && (a.distanceKm || 0) > 0.2).length;
 
@@ -1441,9 +1446,25 @@ export function renderMapView(state) {
             })
             .join("")}
         </div>
-        <div class="mini-pill-group">
-          <button class="mini-pill-btn ${activeMode === "heat" ? "active" : ""}" data-map-mode="heat">Termální heatmapa</button>
-          <button class="mini-pill-btn ${activeMode === "sport" ? "active" : ""}" data-map-mode="sport">Podle sportu</button>
+        <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
+          <div class="mini-pill-group" title="Časové období zobrazených tras">
+            ${[
+              [7, "7d"],
+              [30, "30d"],
+              [90, "90d"],
+              [365, "1r"],
+              [0, "Vše"],
+            ]
+              .map(
+                ([days, lbl]) =>
+                  `<button class="mini-pill-btn ${mapRangeDays === days ? "active" : ""}" data-map-range="${days}">${lbl}</button>`
+              )
+              .join("")}
+          </div>
+          <div class="mini-pill-group">
+            <button class="mini-pill-btn ${activeMode === "heat" ? "active" : ""}" data-map-mode="heat">Termální heatmapa</button>
+            <button class="mini-pill-btn ${activeMode === "sport" ? "active" : ""}" data-map-mode="sport">Podle sportu</button>
+          </div>
         </div>
       </div>
 

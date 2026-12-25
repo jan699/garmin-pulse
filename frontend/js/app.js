@@ -59,6 +59,7 @@ const state = {
   mapStyle: "osm-dark",
   mapMode: "heat",
   mapSportFilter: "all",
+  mapRangeDays: 0,
   showMapyKeyForm: false,
   filters: { sport: "all", query: "" },
   data: generateDemoDataset(),
@@ -592,10 +593,13 @@ function bindStrengthEvents() {
 
 function bindMapEvents() {
   const stageEl = document.getElementById("gpx-heatmap-stage");
+  const refDate = getReferenceDate(state.data);
   const allActs = state.data.activities || [];
+  const mapRangeDays = state.mapRangeDays ?? 0;
+  const cutoffIso = mapRangeDays > 0 ? isoDateOffset(refDate, -mapRangeDays) : null;
   const sportFilter = state.mapSportFilter || "all";
   const tracks = allActs
-    .filter((a) => sportFilter === "all" || a.sport === sportFilter)
+    .filter((a) => (!cutoffIso || !a.date || a.date >= cutoffIso) && (sportFilter === "all" || a.sport === sportFilter))
     .map((a) => ({
       id: a.id,
       name: a.name,
@@ -617,11 +621,18 @@ function bindMapEvents() {
     });
   }
 
-  document.getElementById("map-zoom-in")?.addEventListener("click", () => activeHeatmapCtrl?.zoomBy(1));
-  document.getElementById("map-zoom-out")?.addEventListener("click", () => activeHeatmapCtrl?.zoomBy(-1));
+  document.getElementById("map-zoom-in")?.addEventListener("click", () => activeHeatmapCtrl?.zoomBy(0.5));
+  document.getElementById("map-zoom-out")?.addEventListener("click", () => activeHeatmapCtrl?.zoomBy(-0.5));
   document.getElementById("map-fit")?.addEventListener("click", () => {
     activeHeatmapCtrl?.fitTracks();
     activeHeatmapCtrl?.requestRender();
+  });
+
+  viewRoot.querySelectorAll("[data-map-range]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      state.mapRangeDays = Number(btn.dataset.mapRange);
+      render();
+    });
   });
 
   viewRoot.querySelectorAll("[data-map-style]").forEach((btn) => {

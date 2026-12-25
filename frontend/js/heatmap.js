@@ -83,6 +83,8 @@ export class GpxHeatmapController {
 
     this.center = { lat: 50.0755, lng: 14.4378 }; // Default Prague / Czechia
     this.zoom = 9;
+    this.targetZoom = 9;
+    this.zoomAnchor = null;
     this.tileCache = new Map();
     this.dragging = false;
     this.lastMouse = null;
@@ -127,6 +129,8 @@ export class GpxHeatmapController {
     if (count < 2) {
       this.center = { lat: 50.0755, lng: 14.4378 };
       this.zoom = 8.5;
+      this.targetZoom = 8.5;
+      this.zoomAnchor = null;
       return;
     }
     this.center = { lat: (minLat + maxLat) / 2, lng: (minLng + maxLng) / 2 };
@@ -144,13 +148,34 @@ export class GpxHeatmapController {
       }
     }
     this.zoom = Math.max(4, Math.min(15, bestZ));
+    this.targetZoom = this.zoom;
+    this.zoomAnchor = null;
   }
 
   zoomBy(delta, anchorPx = null) {
-    const prevZ = this.zoom;
-    const nextZ = Math.max(3, Math.min(17, +(this.zoom + delta).toFixed(2)));
-    if (nextZ === prevZ) return;
+    const nextZ = Math.max(3, Math.min(17, this.targetZoom + delta));
+    if (Math.abs(nextZ - this.targetZoom) < 0.001) return;
+    this.targetZoom = nextZ;
+    this.zoomAnchor = anchorPx;
+    this.requestRender();
+  }
 
+  _stepSmoothZoom() {
+    const diff = this.targetZoom - this.zoom;
+    if (Math.abs(diff) < 0.005) {
+      if (diff !== 0) {
+        this._applyZoomLevel(this.targetZoom, this.zoomAnchor);
+      }
+      this.zoomAnchor = null;
+      return false;
+    }
+    const nextZ = this.zoom + diff * 0.24;
+    this._applyZoomLevel(nextZ, this.zoomAnchor);
+    return true;
+  }
+
+  _applyZoomLevel(nextZ, anchorPx) {
+    const prevZ = this.zoom;
     if (anchorPx) {
       const rect = this.stageEl.getBoundingClientRect();
       const cx = rect.width / 2;
@@ -161,7 +186,6 @@ export class GpxHeatmapController {
       this.center = worldToLatLng(targetWNew.x - (anchorPx.x - cx), targetWNew.y - (anchorPx.y - cy), nextZ);
     }
     this.zoom = nextZ;
-    this.requestRender();
   }
 
   _resize() {
@@ -209,7 +233,9 @@ export class GpxHeatmapController {
       (e) => {
         e.preventDefault();
         const rect = this.canvas.getBoundingClientRect();
-        const step = e.deltaY < 0 ? 0.65 : -0.65;
+        // Gentle, proportional zoom step (smooth on both mouse wheel & trackpad)
+        const rawDelta = e.deltaMode === 1 ? e.deltaY * 24 : e.deltaY;
+        const step = Math.max(-0.32, Math.min(0.32, -rawDelta * 0.0018));
         this.zoomBy(step, { x: e.clientX - rect.left, y: e.clientY - rect.top });
       },
       { passive: false }
@@ -217,7 +243,7 @@ export class GpxHeatmapController {
 
     this.canvas.addEventListener("dblclick", (e) => {
       const rect = this.canvas.getBoundingClientRect();
-      this.zoomBy(1, { x: e.clientX - rect.left, y: e.clientY - rect.top });
+      this.zoomBy(0.75, { x: e.clientX - rect.left, y: e.clientY - rect.top });
     });
   }
 
@@ -254,7 +280,9 @@ export class GpxHeatmapController {
     if (this._raf) return;
     this._raf = requestAnimationFrame(() => {
       this._raf = null;
+      const animating = this._stepSmoothZoom();
       this.render();
+      if (animating) this.requestRender();
     });
   }
 
