@@ -35,17 +35,28 @@ import intervals_sync  # noqa: E402
 
 DATA_DIR.mkdir(parents=True, exist_ok=True)
 
+ALLOWED_ORIGINS = {
+    "http://127.0.0.1:8787",
+    "http://localhost:8787",
+}
+
 app = FastAPI(title="Garmin Pulse API", version="2.0.0")
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["*"],
-    allow_methods=["*"],
-    allow_headers=["*"],
+    allow_origins=sorted(ALLOWED_ORIGINS),
+    allow_methods=["GET", "POST", "OPTIONS"],
+    allow_headers=["Content-Type"],
 )
 
 
 @app.middleware("http")
-async def _no_stale_static_cache(request, call_next):
+async def _security_and_cache_middleware(request, call_next):
+    origin = request.headers.get("origin")
+    if origin and origin not in ALLOWED_ORIGINS:
+        return JSONResponse(
+            status_code=403,
+            content={"detail": "Cross-origin requests are not allowed."},
+        )
     response = await call_next(request)
     if request.url.path.startswith(("/js/", "/css/")) or request.url.path == "/":
         response.headers["Cache-Control"] = "no-cache"
